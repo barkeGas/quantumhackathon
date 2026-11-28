@@ -6,6 +6,8 @@ from html import escape
 # ─── Kriptografija ──────────────────────────────────────────────
 
 def make_keys():
+    if hasattr(ml_dsa_44, "keygen"):
+        return ml_dsa_44.keygen()
     return ml_dsa_44.generate_keypair()
 
 
