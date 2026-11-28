@@ -1,0 +1,3 @@
+fastapi>=0.117.1
+gradio==6.32.0
+pqcrypto==0.4.0

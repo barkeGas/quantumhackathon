@@ -1,0 +1,13 @@
+[project]
+name = "trust-the-message"
+version = "0.1.0"
+description = "Professor / attacker / student ML-DSA-44 demonstration"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.117.1",
+    "gradio==6.32.0",
+    "pqcrypto==0.4.0",
+]
+
+[tool.vercel]
+entrypoint = "vercel_app:app"

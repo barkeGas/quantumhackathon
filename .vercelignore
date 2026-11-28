@@ -1,0 +1,6 @@
+.venv
+.git
+.idea
+.devwatch
+__pycache__
+*.pyc
