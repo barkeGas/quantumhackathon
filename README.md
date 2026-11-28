@@ -41,7 +41,8 @@ pins the professor's public key from `keys_data.py` (demo keys only).
 ## Vercel
 
 The project deploys as one ASGI function (`vercel_app.py`), configured through
-`vercel.json` and `pyproject.toml`:
+`vercel.json` and `pyproject.toml`. `vercel.json` pins the FastAPI preset so the
+project doesn't fall back to the legacy `/api` function mode:
 
 ```powershell
 npm i -g vercel
@@ -67,7 +68,7 @@ Deploy one project per role if you want each link to expose only one tab.
   reach the same instance. Under load, or after a cold start, a session can lose
   its state.
 - Gradio's queue streams over SSE, so a function invocation can stay open for the
-  configured `maxDuration` (300 s on Hobby) and is then recycled.
+  default 300 s duration (Hobby) and is then recycled.
 - **Remote mode is stateless** (the selected envelope travels in the dropdown
   value), so it is the recommended mode on Vercel.
 - The in-process demo (`python main.py` without `--remote`) is best run locally or
