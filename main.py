@@ -24,6 +24,28 @@ DEFAULT_STUDENT_INBOX = (
 )
 
 
+def env_flag(name, default=False):
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+ON_VERCEL = os.getenv("VERCEL", "").strip() == "1"
+HAS_INBOX_CONFIG = bool(
+    os.getenv("ATTACKER_INBOX_URL", "").strip()
+    or os.getenv("STUDENT_INBOX_URL", "").strip()
+)
+HAS_ROLE_CONFIG = os.getenv("QFF_ROLE", "").strip().lower() not in ("", "all")
+
+# Na Vercelu je remote režim podrazumevan: lokalni režim drži sesiju
+# u memoriji, a serverless funkcije nemaju garantovan jedan proces.
+REMOTE_DEFAULT = env_flag(
+    "QFF_REMOTE",
+    default=ON_VERCEL or HAS_INBOX_CONFIG or HAS_ROLE_CONFIG,
+)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Trust the Message — ML-DSA-44 demo",
@@ -31,7 +53,7 @@ def parse_args():
     parser.add_argument(
         "--remote",
         action="store_true",
-        default=os.getenv("QFF_REMOTE", "").lower() in ("1", "true", "yes", "on"),
+        default=REMOTE_DEFAULT,
         help="više računara: poruke idu preko webhook.site sandučeta",
     )
     parser.add_argument(
@@ -52,7 +74,7 @@ def parse_args():
     parser.add_argument(
         "--role",
         choices=("all", "professor", "attacker", "student"),
-        default=os.getenv("QFF_ROLE", "all"),
+        default=os.getenv("QFF_ROLE", "all").strip().lower() or "all",
         help="koja uloga se prikazuje u --remote režimu",
     )
     parser.add_argument(
@@ -71,6 +93,12 @@ ROLE = ARGS.role
 ATTACKER_INBOX_URL = ARGS.attacker_inbox.strip().rstrip("/")
 STUDENT_INBOX_URL = ARGS.student_inbox.strip().rstrip("/")
 WEBHOOK_BASE = ARGS.webhook_base.strip().rstrip("/")
+
+print(
+    f"[trust-the-message] remote={REMOTE} role={ROLE} "
+    f"vercel={ON_VERCEL}",
+    flush=True,
+)
 
 # ─── Razvojni režim: automatsko osvežavanje ─────────────────────
 # `python main.py --reload` ponovo učitava interfejs posle svake

@@ -53,13 +53,18 @@ Recommended project settings (Environment Variables):
 
 | Variable | Value |
 | --- | --- |
-| `QFF_REMOTE` | `1` |
 | `QFF_ROLE` | `all`, `professor`, `attacker` or `student` |
 | `ATTACKER_INBOX_URL` | `https://webhook.site/<token>` |
 | `STUDENT_INBOX_URL` | `https://webhook.site/<token>` |
 | `GRADIO_ANALYTICS_ENABLED` | `False` |
+| `QFF_REMOTE` | optional — remote is on by default on Vercel; set `0` for the in-process demo |
 
 Deploy one project per role if you want each link to expose only one tab.
+Remote mode is also enabled automatically when an inbox URL or `QFF_ROLE` is set.
+The startup log line `[trust-the-message] remote=... role=... vercel=...` shows
+which mode the deployment picked. After adding or changing environment
+variables, redeploy — existing deployments keep the environment they were
+created with.
 
 ### What to expect on Vercel
 
