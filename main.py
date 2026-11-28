@@ -54,33 +54,33 @@ def parse_args():
         "--remote",
         action="store_true",
         default=REMOTE_DEFAULT,
-        help="više računara: poruke idu preko webhook.site sandučeta",
+        help="multiple computers: relay messages through webhook.site inboxes",
     )
     parser.add_argument(
         "--attacker-inbox",
         default=os.getenv("ATTACKER_INBOX_URL", DEFAULT_ATTACKER_INBOX),
-        help="webhook.site URL napadačkog sandučeta",
+        help="webhook.site URL for the attacker inbox",
     )
     parser.add_argument(
         "--student-inbox",
         default=os.getenv("STUDENT_INBOX_URL", DEFAULT_STUDENT_INBOX),
-        help="webhook.site URL učeničkog sandučeta",
+        help="webhook.site URL for the student inbox",
     )
     parser.add_argument(
         "--webhook-base",
         default=os.getenv("WEBHOOK_BASE", "https://webhook.site"),
-        help="osnovni URL webhook.site servisa",
+        help="base URL of the webhook.site service",
     )
     parser.add_argument(
         "--role",
         choices=("all", "professor", "attacker", "student"),
         default=os.getenv("QFF_ROLE", "all").strip().lower() or "all",
-        help="koja uloga se prikazuje u --remote režimu",
+        help="role to display in --remote mode",
     )
     parser.add_argument(
         "--reload",
         action="store_true",
-        help="automatsko osvežavanje pri izmeni .py/.css fajla",
+        help="automatically reload when a .py/.css file changes",
     )
     args, _unknown = parser.parse_known_args()
     return args
@@ -149,6 +149,7 @@ AUTO_REFRESH_JS = r"""
 
 import gradio as gr
 from pqcrypto.sign import ml_dsa_44
+from shor_demo import add_shor_demo
 
 
 def watch_project_files():
@@ -156,7 +157,7 @@ def watch_project_files():
     if os.environ.get("_QFF_WATCHING"):
         return
     os.environ["_QFF_WATCHING"] = "1"
-    print(f"[dev] Hot reload aktivan — pratim .py/.css u {PROJECT_DIR}", flush=True)
+    print(f"[dev] Hot reload enabled — watching .py/.css in {PROJECT_DIR}", flush=True)
 
     def snapshot():
         return {
@@ -208,8 +209,8 @@ def verify_text(public_key, message, signature):
 
 # ─── Logika aplikacije ──────────────────────────────────────────
 
-DEFAULT_MESSAGE = "Kolokvijum je u petak u 13h, u sali 56."
-FAKE_LINK = "https://skolski-dodatak.example"
+DEFAULT_MESSAGE = "The midterm exam is on Friday at 1:00 PM in Room 56."
+FAKE_LINK = "https://school-addon.example"
 
 
 def status_box(title, detail, color="#475569"):
@@ -223,24 +224,24 @@ def status_box(title, detail, color="#475569"):
 
 
 WAITING = status_box(
-    "ČEKANJE",
-    "Nastavnik prvo treba da potpiše i pošalje obaveštenje."
+    "WAITING",
+    "The teacher needs to sign and send an announcement first."
 )
 
 STUDENT_READY = status_box(
-    "SPREMNO",
-    "Izaberi poruku i klikni „Proveri i otvori“.",
+    "READY",
+    "Choose a message and click “Verify & Open”.",
 )
 
 
 def require_signed(state):
     if state is None or state.get("signature") is None:
-        raise gr.Error("Prvo klikni „Potpiši i pošalji“.")
+        raise gr.Error("Click “Sign & Send” first.")
 
 
 def teacher_send(text, state):
     if not text.strip():
-        raise gr.Error("Unesi obaveštenje.")
+        raise gr.Error("Please enter an announcement.")
 
     new_state = dict(state or {})
 
@@ -259,17 +260,17 @@ def teacher_send(text, state):
     )
 
     evidence = (
-        "Algoritam: ML-DSA-44\n"
-        f"Javni ključ: {len(new_state['public_key'])} bajtova\n"
-        f"Potpis: {len(signature)} bajtova\n"
-        f"Početak potpisa: {signature.hex()[:32]}..."
+        "Algorithm: ML-DSA-44\n"
+        f"Public key: {len(new_state['public_key'])} bytes\n"
+        f"Signature: {len(signature)} bytes\n"
+        f"Signature prefix: {signature.hex()[:32]}..."
     )
 
     return (
         new_state,
         text,
         evidence,
-        "Nema primljene poruke.",
+        "No message received yet.",
         WAITING,
         "",
     )
@@ -279,7 +280,7 @@ def attacker_add_link(text, state):
     require_signed(state)
     return (
         text
-        + "\n\nPre kolokvijuma obavezno preuzmite dodatak:\n"
+        + "\n\nBefore the exam, download this required add-on:\n"
         + FAKE_LINK
     )
 
@@ -302,10 +303,10 @@ def attacker_forward(text, state):
 
     return (
         new_state,
-        "Poruka je stigla. Potpis još nije proveren.",
+        "Message arrived. The signature has not been verified yet.",
         status_box(
-            "NEPROVERENO",
-            "Klikni „Proveri i otvori“.",
+            "UNVERIFIED",
+            "Click “Verify & Open”.",
             "#b45309",
         ),
         "",
@@ -317,7 +318,7 @@ def student_check(state, wrong_key=False):
 
     packet = state.get("received")
     if packet is None:
-        raise gr.Error("Prvo prosledi poruku učeniku.")
+        raise gr.Error("Forward the message to the student first.")
 
     # Pretpostavka: škola je pouzdano dostavila ovaj javni ključ.
     expected_key = state["public_key"]
@@ -334,25 +335,25 @@ def student_check(state, wrong_key=False):
     if valid:
         return (
             status_box(
-                "✅ ACCEPTED — potpis važi",
-                "Poruka odgovara potpisu i pouzdanom "
-                "nastavnikovom javnom ključu.",
+                "✅ ACCEPTED — valid signature",
+                "The message matches the signature and the trusted "
+                "teacher’s public key.",
                 "#15803d",
             ),
             packet["message"],
         )
 
     detail = (
-        "Provera je namerno izvršena pogrešnim javnim ključem."
+        "Verification was intentionally run with a wrong public key."
         if wrong_key
         else
-        "Poruka, potpis i očekivani javni ključ ne odgovaraju "
-        "jedno drugom. Sadržaj nije otvoren."
+        "The message, signature and expected public key do not match "
+        "each other. The content was not opened."
     )
 
     return (
         status_box(
-            "⛔ REJECTED — potpis ne važi",
+            "⛔ REJECTED — invalid signature",
             detail,
             "#b91c1c",
         ),
@@ -438,8 +439,8 @@ def fetch_envelopes(url):
 def inbox_error(prefix, error):
     if isinstance(error, urllib.error.HTTPError) and error.code == 429:
         return (
-            f"{prefix}: webhook.site je ograničio broj zahteva (429). "
-            "Sačekaj minut pa pokušaj ponovo."
+            f"{prefix}: webhook.site rate limit reached (429). "
+            "Wait a minute and try again."
         )
     return f"{prefix}: {error}"
 
@@ -480,15 +481,15 @@ def parse_envelope(value):
 def attacker_note(envelope):
     if envelope.get("signature"):
         return (
-            "Original je potpisan. Potpis se prosleđuje neizmenjen — "
-            "napadač nema privatni ključ."
+            "The original is signed. The signature is forwarded unchanged — "
+            "the attacker role has no access to the private key."
         )
-    return "Original nije potpisan."
+    return "The original is unsigned."
 
 
 def teacher_send_remote(text):
     if not text.strip():
-        raise gr.Error("Unesi obaveštenje.")
+        raise gr.Error("Please enter an announcement.")
 
     signature = sign_text(PROFESSOR_SECRET_KEY, text)
     signature_b64 = base64.b64encode(signature).decode("ascii")
@@ -496,19 +497,19 @@ def teacher_send_remote(text):
     try:
         post_envelope(ATTACKER_INBOX_URL, text, signature_b64)
     except Exception as error:
-        raise gr.Error(inbox_error("Slanje nije uspelo", error)) from error
+        raise gr.Error(inbox_error("Sending failed", error)) from error
 
     evidence = (
-        "Režim: webhook.site\n"
-        "Algoritam: ML-DSA-44\n"
-        f"Javni ključ: {len(PROFESSOR_PUBLIC_KEY)} bajtova\n"
-        f"Potpis: {len(signature)} bajtova\n"
-        f"Početak potpisa: {signature.hex()[:32]}..."
+        "Mode: webhook.site\n"
+        "Algorithm: ML-DSA-44\n"
+        f"Public key: {len(PROFESSOR_PUBLIC_KEY)} bytes\n"
+        f"Signature: {len(signature)} bytes\n"
+        f"Signature prefix: {signature.hex()[:32]}..."
     )
     return evidence, status_box(
-        "POSLATO",
-        "Poruka je poslata u napadačko sanduče. "
-        "Napadač treba da klikne „Osveži sanduče“.",
+        "SENT",
+        "The message was sent to the attacker inbox. "
+        "The attacker should click “Refresh Inbox”.",
         "#15803d",
     )
 
@@ -522,8 +523,8 @@ def attacker_refresh_remote():
             "",
             "",
             status_box(
-                "GREŠKA",
-                inbox_error("Napadačko sanduče", error),
+                "ERROR",
+                inbox_error("Attacker inbox", error),
                 "#b91c1c",
             ),
         )
@@ -534,8 +535,8 @@ def attacker_refresh_remote():
             "",
             "",
             status_box(
-                "PRAZNO",
-                "Sanduče je prazno. Nastavnik još nije poslao poruku.",
+                "EMPTY",
+                "The inbox is empty. The teacher has not sent a message yet.",
                 "#475569",
             ),
         )
@@ -547,8 +548,8 @@ def attacker_refresh_remote():
         newest["text"],
         attacker_note(newest),
         status_box(
-            "OSVEŽENO",
-            f"Broj poruka u sandučetu: {len(items)}.",
+            "REFRESHED",
+            f"Messages in this inbox: {len(items)}.",
             "#15803d",
         ),
     )
@@ -562,30 +563,30 @@ def attacker_pick_remote(value):
 
 
 def attacker_add_link_remote(text):
-    return text + "\n\nPre kolokvijuma obavezno preuzmite dodatak:\n" + FAKE_LINK
+    return text + "\n\nBefore the exam, download this required add-on:\n" + FAKE_LINK
 
 
 def attacker_restore_remote(value):
     envelope = parse_envelope(value)
     if envelope is None:
-        raise gr.Error("Prvo osveži sanduče i izaberi poruku.")
+        raise gr.Error("Refresh the inbox and select a message first.")
     return envelope["text"]
 
 
 def attacker_forward_remote(text, value):
     envelope = parse_envelope(value)
     if envelope is None:
-        raise gr.Error("Prvo osveži sanduče i izaberi poruku.")
+        raise gr.Error("Refresh the inbox and select a message first.")
 
     try:
         post_envelope(STUDENT_INBOX_URL, text, envelope.get("signature"))
     except Exception as error:
-        raise gr.Error(inbox_error("Slanje nije uspelo", error)) from error
+        raise gr.Error(inbox_error("Sending failed", error)) from error
 
     return status_box(
-        "PROSLEĐENO",
-        "Poruka je poslata u učeničko sanduče. "
-        "Učenik treba da klikne „Osveži sanduče“.",
+        "FORWARDED",
+        "The message was sent to the student inbox. "
+        "The student should click “Refresh Inbox”.",
         "#15803d",
     )
 
@@ -597,8 +598,8 @@ def student_refresh_remote():
         return (
             gr.update(choices=[], value=None),
             status_box(
-                "GREŠKA",
-                inbox_error("Učeničko sanduče", error),
+                "ERROR",
+                inbox_error("Student inbox", error),
                 "#b91c1c",
             ),
             gr.update(),
@@ -609,8 +610,8 @@ def student_refresh_remote():
         return (
             gr.update(choices=[], value=None),
             status_box(
-                "PRAZNO",
-                "Sanduče je prazno. Napadač još nije prosledio poruku.",
+                "EMPTY",
+                "The inbox is empty. The attacker has not forwarded a message yet.",
                 "#475569",
             ),
             WAITING,
@@ -621,8 +622,8 @@ def student_refresh_remote():
     return (
         gr.update(choices=choices, value=choices[0][1]),
         status_box(
-            "OSVEŽENO",
-            f"Broj poruka u sandučetu: {len(items)}.",
+            "REFRESHED",
+            f"Messages in this inbox: {len(items)}.",
             "#15803d",
         ),
         STUDENT_READY,
@@ -633,14 +634,14 @@ def student_refresh_remote():
 def student_check_remote(value, wrong_key=False):
     envelope = parse_envelope(value)
     if envelope is None:
-        raise gr.Error("Prvo osveži sanduče i izaberi poruku.")
+        raise gr.Error("Refresh the inbox and select a message first.")
 
     signature_b64 = envelope.get("signature")
     if not signature_b64:
         return (
             status_box(
-                "⛔ REJECTED — poruka nije potpisana",
-                "Poruka je stigla bez potpisa, pa se ne može prihvatiti.",
+                "⛔ REJECTED — unsigned message",
+                "The message has no signature and cannot be accepted.",
                 "#b91c1c",
             ),
             "",
@@ -658,23 +659,23 @@ def student_check_remote(value, wrong_key=False):
     if verify_text(expected_key, envelope["text"], signature):
         return (
             status_box(
-                "✅ ACCEPTED — potpis važi",
-                "Poruka odgovara potpisu i pouzdanom "
-                "nastavnikovom javnom ključu.",
+                "✅ ACCEPTED — valid signature",
+                "The message matches the signature and the trusted "
+                "teacher’s public key.",
                 "#15803d",
             ),
             envelope["text"],
         )
 
     detail = (
-        "Provera je namerno izvršena pogrešnim javnim ključem."
+        "Verification was intentionally run with a wrong public key."
         if wrong_key
         else
-        "Poruka, potpis i očekivani javni ključ ne odgovaraju "
-        "jedno drugom. Sadržaj nije otvoren."
+        "The message, signature and expected public key do not match "
+        "each other. The content was not opened."
     )
     return (
-        status_box("⛔ REJECTED — potpis ne važi", detail, "#b91c1c"),
+        status_box("⛔ REJECTED — invalid signature", detail, "#b91c1c"),
         "",
     )
 
@@ -690,14 +691,14 @@ with gr.Blocks(title="Trust the Message") as app:
 
     header = (
         "# 🔐 Trust the Message\n"
-        "### Nastavnik → Napadač → Učenik\n"
-        "Demonstracija digitalnog potpisivanja pomoću ML-DSA-44."
+        "### Teacher → Attacker → Student\n"
+        "A demonstration of post-quantum digital signatures using ML-DSA-44."
     )
     if REMOTE:
         header += (
-            "\n\n**Režim: više računara.** Poruke putuju preko "
-            "webhook.site sandučeta, a učenik veruje unapred poznatom "
-            "javnom ključu nastavnika."
+            "\n\n**Multi-computer mode.** Messages travel through "
+            "webhook.site inboxes. The student trusts a preconfigured "
+            "teacher public key."
         )
     gr.Markdown(header)
 
@@ -710,27 +711,27 @@ with gr.Blocks(title="Trust the Message") as app:
 
     with gr.Tabs(selected=selected_role):
         with gr.Tab(
-            "👨‍🏫 1. Nastavnik",
+            "👨‍🏫 1. Teacher",
             id="professor",
             visible="professor" in active_roles,
         ):
             gr.Markdown(
-                "Napiši obaveštenje i potpiši ga privatnim ključem."
+                "Write an announcement and sign it with the private key."
             )
 
             teacher_text = gr.Textbox(
-                label="Obaveštenje",
+                label="Announcement",
                 value=DEFAULT_MESSAGE,
                 lines=6,
             )
 
             sign_button = gr.Button(
-                "Potpiši i pošalji",
+                "Sign & Send",
                 variant="primary",
             )
 
             signature_info = gr.Textbox(
-                label="Podaci o potpisu",
+                label="Signature Details",
                 lines=4,
                 interactive=False,
             )
@@ -738,32 +739,32 @@ with gr.Blocks(title="Trust the Message") as app:
             prof_status = gr.HTML(visible=REMOTE)
 
             gr.Markdown(
-                "Privatni ključ ostaje u pozadini. "
-                "Posle izmene obaveštenja potrebno je novo potpisivanje."
+                "The private key stays in the server-side demo. "
+                "After editing the announcement, sign it again."
             )
 
         with gr.Tab(
-            "🕵️ 2. Napadač",
+            "🕵️ 2. Attacker",
             id="attacker",
             visible="attacker" in active_roles,
         ):
             gr.Markdown(
-                "Klikni **Osveži sanduče** da preuzmeš poruku sa "
-                "webhook.site, izmeni tekst i prosledi je dalje — "
-                "potpis ostaje originalan."
+                "Click **Refresh Inbox** to retrieve a message from "
+                "webhook.site, edit the text and forward it — "
+                "the original signature stays unchanged."
                 if REMOTE
                 else
-                "Presretnuta poruka se prenosi iz taba **Nastavnik**. "
-                "Izmeni tekst i prosledi je dalje — potpis ostaje originalan."
+                "The intercepted message comes from the **Teacher** tab. "
+                "Edit the text and forward it — the original signature stays unchanged."
             )
 
             attacker_refresh_button = gr.Button(
-                "Osveži sanduče (webhook.site)",
+                "Refresh Inbox (webhook.site)",
                 visible=REMOTE,
             )
 
             attacker_choices = gr.Dropdown(
-                label="Presretnute poruke",
+                label="Intercepted Messages",
                 choices=[],
                 interactive=True,
                 visible=REMOTE,
@@ -773,46 +774,46 @@ with gr.Blocks(title="Trust the Message") as app:
             attacker_status = gr.HTML(visible=REMOTE)
 
             intercepted_text = gr.Textbox(
-                label="Presretnuta poruka — izmeni tekst",
-                placeholder="Ovde će stići potpisano obaveštenje.",
+                label="Intercepted Message — edit text",
+                placeholder="The signed announcement will appear here.",
                 lines=6,
                 interactive=True,
             )
 
-            add_link_button = gr.Button("Dodaj lažni link")
-            restore_button = gr.Button("Vrati originalnu poruku")
+            add_link_button = gr.Button("Inject Fake Link")
+            restore_button = gr.Button("Restore Original Message")
 
             forward_button = gr.Button(
-                "Prosledi učeniku",
+                "Forward to Student",
                 variant="primary",
             )
 
             gr.Markdown(
-                "**Potpis ostaje originalan.** "
-                "Napadač nema nastavnikov privatni ključ.\n\n"
-                "Posle svake izmene ponovo prosledi poruku."
+                "**The signature stays unchanged.** "
+                "The attacker role cannot access the teacher’s private key.\n\n"
+                "Forward the message again after each edit."
             )
 
         with gr.Tab(
-            "🎓 3. Učenik",
+            "🎓 3. Student",
             id="student",
             visible="student" in active_roles,
         ):
             gr.Markdown(
-                "Klikni **Osveži sanduče**, izaberi poruku i proveri "
-                "potpis pouzdanim javnim ključem škole."
+                "Click **Refresh Inbox**, select a message and verify its "
+                "signature using the school’s trusted public key."
                 if REMOTE
                 else
-                "Primljena poruka se prenosi iz taba **Napadač**. "
-                "Proveri potpis pouzdanim javnim ključem škole."
+                "The received message comes from the **Attacker** tab. "
+                "Verify the signature using the school’s trusted public key."
             )
 
             trusted_key_info = gr.Markdown(
                 (
-                    f"**Pouzdani javni ključ nastavnika** — SHA-256: "
+                    f"**Trusted teacher public key** — SHA-256: "
                     f"`{PROFESSOR_FINGERPRINT}…`\n\n"
-                    "Učenik ga je dobio preko pouzdanog kanala, "
-                    "ne preko mreže."
+                    "The school provisions this key through a trusted channel, "
+                    "separately from the message delivery channel."
                     if REMOTE
                     else ""
                 ),
@@ -820,12 +821,12 @@ with gr.Blocks(title="Trust the Message") as app:
             )
 
             student_refresh_button = gr.Button(
-                "Osveži sanduče (webhook.site)",
+                "Refresh Inbox (webhook.site)",
                 visible=REMOTE,
             )
 
             student_choices = gr.Dropdown(
-                label="Primljene poruke",
+                label="Received Messages",
                 choices=[],
                 interactive=True,
                 visible=REMOTE,
@@ -834,44 +835,49 @@ with gr.Blocks(title="Trust the Message") as app:
             student_status = gr.HTML(visible=REMOTE)
 
             delivery_info = gr.Textbox(
-                label="Prijem poruke",
-                value="Nema primljene poruke.",
+                label="Message Delivery",
+                value="No message received yet.",
                 interactive=False,
                 visible=not REMOTE,
             )
 
             verify_button = gr.Button(
-                "Proveri i otvori",
+                "Verify & Open",
                 variant="primary",
             )
 
             verdict = gr.HTML(WAITING)
 
             opened_message = gr.Textbox(
-                label="Otvorena, proverena poruka",
+                label="Opened, Verified Message",
                 lines=6,
                 interactive=False,
             )
 
             wrong_key_button = gr.Button(
-                "Test: proveri pogrešnim ključem"
+                "Test: Verify with Wrong Key"
             )
 
-    with gr.Accordion("Kako radi demonstracija?", open=False):
+        with gr.Tab("⚛ 4. Shor’s Attack Lab", id="shor"):
+            add_shor_demo(make_keys, sign_text, verify_text)
+
+    with gr.Accordion("How Does This Demo Work?", open=False):
         gr.Markdown(
             """
-- Nastavnik potpisuje tačan sadržaj poruke privatnim ključem.
-- Napadač može da promeni tekst, ali ne dobija privatni ključ.
-- Učenik proverava primljeni tekst i potpis pouzdanim javnim ključem.
-- Provera koristi kriptografiju, ne poređenje sa sačuvanim originalom.
-- Potpis ne šifruje poruku i ne otkriva malware.
-- Ako nastavnik sam potpiše opasan sadržaj, potpis će biti validan.
-- Lažni link je izmišljen i prikazuje se samo kao tekst.
-- Tri uloge su simulirane; ovo nije pravo mrežno presretanje.
+- The teacher signs the exact message content with a private key.
+- The attacker role can edit the text but cannot sign with the teacher’s key.
+- The student checks the received text and signature with a trusted public key.
+- Verification uses cryptography, not comparison with a saved original message.
+- A signature does not encrypt a message or detect malware.
+- If the teacher signs malicious content, its signature will still be valid.
+- The fake link is fictional and displayed as plain text.
+- The three roles simulate interception; this is not a real network attack.
+- Remote-mode keys in keys_data.py are public teaching fixtures, including the private key. They provide no real identity protection.
+- The Shor tab is an independent toy-RSA experiment; it never modifies the ML-DSA inboxes or keys.
 """
             + (
-                "- U `--remote` režimu poruke zaista putuju preko "
-                "webhook.site; sanduča su javna, pa ih ne koristi za tajne."
+                "- In `--remote` mode, messages really travel through "
+                "webhook.site. These are public demo inboxes: do not send secrets."
                 if REMOTE
                 else ""
             )
@@ -1012,10 +1018,10 @@ with gr.Blocks(title="Trust the Message") as app:
 if __name__ == "__main__":
     if REMOTE and not (ATTACKER_INBOX_URL and STUDENT_INBOX_URL):
         raise SystemExit(
-            "Za --remote su potrebna oba webhook.site sandučeta:\n"
+            "Both webhook.site inboxes are required for --remote:\n"
             "  python main.py --remote "
-            "--attacker-inbox https://webhook.site/<token-napadac> "
-            "--student-inbox https://webhook.site/<token-ucenik>"
+            "--attacker-inbox https://webhook.site/<attacker-token> "
+            "--student-inbox https://webhook.site/<student-token>"
         )
 
     if RELOAD:
