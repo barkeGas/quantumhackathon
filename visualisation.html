@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML-DSA-44 Visual Guide (FIPS 204)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #020617;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .deck-header {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+    .deck-header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .deck-header span {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .mldsa-shell {
+      width: 100%;
+      max-width: 980px;
+      background: #0b1120;
+      color: #ffffff;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    @keyframes mldsaFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mldsaFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .mldsa-flow-line {
+      stroke-dasharray: 6 6;
+      animation: mldsaFlow 1.1s linear infinite;
+    }
+    .mldsa-stepper {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #334155;
+    }
+    .mldsa-pill {
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .mldsa-pill:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .mldsa-pill.done {
+      background: #0f291e;
+      color: #86efac;
+      border-color: #22c55e;
+    }
+    .mldsa-pill.active {
+      background: linear-gradient(90deg, #2563eb, #0ea5e9);
+      color: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+    .slide {
+      display: none;
+      animation: mldsaFade 0.28s ease-out;
+    }
+    .slide.active {
+      display: block;
+    }
+    .mldsa-title {
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 8px 0;
+    }
+    .mldsa-sub {
+      font-size: 14.5px;
+      color: #cbd5e1;
+      margin: 0 0 18px 0;
+      line-height: 1.55;
+    }
+    .mldsa-grid {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+    .mldsa-card {
+      flex: 1;
+      min-width: 210px;
+      background: #111827;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+    .mldsa-card.blue { border-color: #3b82f6; background: #0f1b33; }
+    .mldsa-card.green { border-color: #22c55e; background: #0b2418; }
+    .mldsa-card.red { border-color: #ef4444; background: #2a1215; }
+    .mldsa-card.amber { border-color: #f59e0b; background: #261b0b; }
+    .mldsa-card-head {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #f1f5f9;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .mldsa-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: #7dd3fc;
+      background: #020617;
+      padding: 8px 10px;
+      border-radius: 7px;
+      word-break: break-all;
+      border: 1px solid #334155;
+      margin-top: 8px;
+    }
+    .mldsa-arrow-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+    }
+    .mldsa-callout {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: #172033;
+      border-left: 4px solid #38bdf8;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .mldsa-bytebar {
+      display: flex;
+      height: 48px;
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin: 14px 0;
+      border: 1px solid #475569;
+    }
+    .mldsa-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+      text-align: center;
+      color: #ffffff;
+    }
+    .mldsa-checkrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      margin: 8px 0;
+      border-radius: 9px;
+      background: #111827;
+      border: 1px solid #334155;
+      font-size: 13.5px;
+    }
+    .mldsa-badge-ok {
+      background: #166534;
+      color: #dcfce7;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mldsa-badge-fail {
+      background: #991b1b;
+      color: #fee2e2;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .scenario-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0 6px 0;
+    }
+    .scenario-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .scenario-btn.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid #334155;
+    }
+    .nav-btn {
+      background: #1e293b;
+      color: #ffffff;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .nav-btn:hover {
+      background: #334155;
+    }
+    .nav-btn.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    .nav-btn.primary:hover {
+      background: #1d4ed8;
+    }
+    .slide-counter {
+      font-size: 13px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-header">
+    <h1>🔬 How ML-DSA-44 Works Under the Hood (FIPS 204)</h1>
+    <span>Use buttons or ← / → arrow keys</span>
+  </div>
+
+  <div class="mldsa-shell">
+    <!-- Stepper Navigation -->
+    <div class="mldsa-stepper" id="stepper">
+      <button class="mldsa-pill active" onclick="goToSlide(0)">1. Keys</button>
+      <button class="mldsa-pill" onclick="goToSlide(1)">2. Message &amp; Challenge</button>
+      <button class="mldsa-pill" onclick="goToSlide(2)">3. Lattice &amp; Mask</button>
+      <button class="mldsa-pill" onclick="goToSlide(3)">4. Anatomy (2,420 B)</button>
+      <button class="mldsa-pill" onclick="goToSlide(4)">5. Verification</button>
+    </div>
+
+    <!-- SLIDE 1: KEYS -->
+    <section class="slide active">
+      <div class="mldsa-title">1. Lattice Key Generation (KeyGen)</div>
+      <div class="mldsa-sub">
+        Unlike RSA, ML-DSA-44 does not rely on factoring large primes. Instead, it uses noisy linear equations over polynomial rings (<strong>Module-LWE</strong>).
+      </div>
+      <div class="mldsa-grid">
+        <div class="mldsa-card red">
+          <div class="mldsa-card-head">🔒 Private Key (Signer only)</div>
+          <div>Secret “short” polynomials <strong>s₁, s₂</strong> (coefficients only ∈ {−2, −1, 0, 1, 2})</div>
+          <div class="mldsa-val" style="color:#fca5a5;">[HIDDEN IN MEMORY — 2,560 B]</div>
+        </div>
+        
+    <div class="mldsa-arrow-wrap">
+      <svg width="36" height="22" viewBox="0 0 36 22">
+        <line x1="2" y1="11" x2="26" y2="11" stroke="#38bdf8" stroke-width="2.5" class="mldsa-flow-line"/>
+        <polygon points="24,5 34,11 24,17" fill="#38bdf8"/>
+      </svg>
+    </div>
+        <div class="mldsa-card blue">
+          <div class="mldsa-card-head">⚙️ Lattice Computation</div>
+          <div>Seed <strong>ρ</strong> expands into public matrix <strong>A</strong> (4×4 polynomials), then:</div>
+          <div class="mldsa-val">t = A · s₁ + s₂  (mod 8,380,417)</div>
+        </div>
+        
+    <div class="mldsa-arrow-wrap">
+      <svg width="36" height="22" viewBox="0 0 36 22">
+        <line x1="2" y1="11" x2="26" y2="11" stroke="#22c55e" stroke-width="2.5" class="mldsa-flow-line"/>
+        <polygon points="24,5 34,11 24,17" fill="#22c55e"/>
+      </svg>
+    </div>
+        <div class="mldsa-card green">
+          <div class="mldsa-card-head">🔑 Public Key (1,312 B — shared openly)</div>
+          <div><strong>ρ (32 B):</strong></div>
+          <div class="mldsa-val">1953b08ecfc502aab46f567f16776ba36e9d...</div>
+          <div style="margin-top:8px;"><strong>t₁ (1,280 B — high-order bits of t):</strong></div>
+          <div class="mldsa-val">fddf818d2403cf3bf831cff21d8b6e251808...</div>
+        </div>
+      </div>
+      <div class="mldsa-callout">
+        <strong>Why is it quantum-resistant?</strong> Computing <em>A · s₁ + s₂</em> is fast and easy,
+        but recovering the short secret vectors <em>(s₁, s₂)</em> from <em>(A, t₁)</em> is believed to be hard for both classical and quantum computers.
+      </div>
+    </section>
+
+    <!-- SLIDE 2: MESSAGE & CHALLENGE -->
+    <section class="slide">
+      <div class="mldsa-title">2. Binding Message &amp; Random Mask into a Challenge (c̃ → c)</div>
+      <div class="mldsa-sub">
+        The algorithm hashes the message digest together with a fresh random mask <strong>y</strong> (commitment <strong>w₁</strong>) to produce a unique 32-byte challenge <strong>c̃</strong>.
+      </div>
+      <div class="mldsa-grid">
+        <div class="mldsa-card">
+          <div class="mldsa-card-head">📝 Message (M)</div>
+          <div style="font-size:13.5px;">“The midterm exam is on Friday at 1:00 PM in Room 56.”</div>
+          <div class="mldsa-val">SHAKE256(M): 088cf9698db1bc4c061276126536bf0b...</div>
+        </div>
+        
+    <div class="mldsa-arrow-wrap">
+      <svg width="36" height="22" viewBox="0 0 36 22">
+        <line x1="2" y1="11" x2="26" y2="11" stroke="#f59e0b" stroke-width="2.5" class="mldsa-flow-line"/>
+        <polygon points="24,5 34,11 24,17" fill="#f59e0b"/>
+      </svg>
+    </div>
+        <div class="mldsa-card amber">
+          <div class="mldsa-card-head">🎭 Random Mask (y)</div>
+          <div style="font-size:13.5px;">Fresh noise vector unique to this signature:</div>
+          <div class="mldsa-val" style="color:#fcd34d;">w = A · y → high bits w₁</div>
+        </div>
+        
+    <div class="mldsa-arrow-wrap">
+      <svg width="36" height="22" viewBox="0 0 36 22">
+        <line x1="2" y1="11" x2="26" y2="11" stroke="#38bdf8" stroke-width="2.5" class="mldsa-flow-line"/>
+        <polygon points="24,5 34,11 24,17" fill="#38bdf8"/>
+      </svg>
+    </div>
+        <div class="mldsa-card blue">
+          <div class="mldsa-card-head">🧬 Challenge c̃ (32 B in signature)</div>
+          <div style="font-size:12.5px;">SHAKE256(μ ‖ w₁):</div>
+          <div class="mldsa-val">100734da50b7f311612059c7c16fd2ae<br/>b8f914d8d7f0aee85a211fb8db95383f</div>
+        </div>
+      </div>
+      <div class="mldsa-card" style="margin-top:12px;">
+        <div class="mldsa-card-head">📊 Expanding c̃ → Sparse Polynomial c (SampleInBall, τ = 39)</div>
+        
+    <svg viewBox="0 0 512 60" style="width:100%;height:72px;background:#0f172a;border-radius:8px;">
+      <line x1="0" y1="30" x2="512" y2="30" stroke="#334155" stroke-width="1"/>
+      <rect x="4" y="8" width="2" height="22" fill="#22c55e" /><rect x="38" y="8" width="2" height="22" fill="#22c55e" /><rect x="52" y="30" width="2" height="22" fill="#f43f5e" /><rect x="68" y="30" width="2" height="22" fill="#f43f5e" /><rect x="80" y="8" width="2" height="22" fill="#22c55e" /><rect x="106" y="8" width="2" height="22" fill="#22c55e" /><rect x="108" y="8" width="2" height="22" fill="#22c55e" /><rect x="112" y="8" width="2" height="22" fill="#22c55e" /><rect x="116" y="8" width="2" height="22" fill="#22c55e" /><rect x="118" y="8" width="2" height="22" fill="#22c55e" /><rect x="130" y="30" width="2" height="22" fill="#f43f5e" /><rect x="132" y="8" width="2" height="22" fill="#22c55e" /><rect x="138" y="30" width="2" height="22" fill="#f43f5e" /><rect x="142" y="8" width="2" height="22" fill="#22c55e" /><rect x="152" y="8" width="2" height="22" fill="#22c55e" /><rect x="170" y="8" width="2" height="22" fill="#22c55e" /><rect x="198" y="30" width="2" height="22" fill="#f43f5e" /><rect x="208" y="30" width="2" height="22" fill="#f43f5e" /><rect x="212" y="8" width="2" height="22" fill="#22c55e" /><rect x="220" y="8" width="2" height="22" fill="#22c55e" /><rect x="228" y="8" width="2" height="22" fill="#22c55e" /><rect x="246" y="30" width="2" height="22" fill="#f43f5e" /><rect x="254" y="30" width="2" height="22" fill="#f43f5e" /><rect x="282" y="30" width="2" height="22" fill="#f43f5e" /><rect x="284" y="8" width="2" height="22" fill="#22c55e" /><rect x="298" y="30" width="2" height="22" fill="#f43f5e" /><rect x="308" y="8" width="2" height="22" fill="#22c55e" /><rect x="352" y="30" width="2" height="22" fill="#f43f5e" /><rect x="362" y="30" width="2" height="22" fill="#f43f5e" /><rect x="364" y="8" width="2" height="22" fill="#22c55e" /><rect x="424" y="30" width="2" height="22" fill="#f43f5e" /><rect x="438" y="8" width="2" height="22" fill="#22c55e" /><rect x="440" y="30" width="2" height="22" fill="#f43f5e" /><rect x="452" y="30" width="2" height="22" fill="#f43f5e" /><rect x="460" y="30" width="2" height="22" fill="#f43f5e" /><rect x="476" y="8" width="2" height="22" fill="#22c55e" /><rect x="480" y="8" width="2" height="22" fill="#22c55e" /><rect x="486" y="8" width="2" height="22" fill="#22c55e" /><rect x="506" y="8" width="2" height="22" fill="#22c55e" />
+    </svg>
+        <div style="font-size:13px;color:#cbd5e1;margin-top:8px;">
+          Challenge polynomial <strong>c</strong> (256 coefficients):
+          <span style="color:#4ade80;font-weight:600;">23 ones (+1)</span>,
+          <span style="color:#fb7185;font-weight:600;">16 minus ones (−1)</span>,
+          and 217 zeros.
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: LATTICE & REJECTION SAMPLING -->
+    <section class="slide">
+      <div class="mldsa-title">3. Computing Response z = y + c·s₁ &amp; Rejection Sampling</div>
+      <div class="mldsa-sub">
+        The signer blends the mask <strong>y</strong> with secret key <strong>s₁</strong>. To prevent the signature from leaking any statistical clue about the secret key, ML-DSA checks whether <strong>z</strong> stays inside a safe window — if not, it discards the attempt and retries.
+      </div>
+      <div class="mldsa-grid">
+        <div class="mldsa-card amber">
+          <div class="mldsa-card-head">🧮 Response Formula</div>
+          <div class="mldsa-val" style="font-size:15px;color:#fde68a;text-align:center;">
+            z = y + c · s₁
+          </div>
+          <div style="font-size:12.5px;color:#cbd5e1;margin-top:10px;">
+            First 8 sample coefficients of vector z:<br/>
+            <span style="font-family:monospace;color:#38bdf8;">[36677, -101760, -124388, 63449, -58847, -66748, -72431, -94365, ...]</span>
+          </div>
+        </div>
+        
+    <div class="mldsa-arrow-wrap">
+      <svg width="36" height="22" viewBox="0 0 36 22">
+        <line x1="2" y1="11" x2="26" y2="11" stroke="#22c55e" stroke-width="2.5" class="mldsa-flow-line"/>
+        <polygon points="24,5 34,11 24,17" fill="#22c55e"/>
+      </svg>
+    </div>
+        <div class="mldsa-card green">
+          <div class="mldsa-card-head">🛡️ Security Check (Rejection Sampling)</div>
+          <div style="font-size:13.5px;">Every one of the 1,024 coefficients must stay strictly within:</div>
+          <div class="mldsa-val" style="color:#86efac;text-align:center;">
+            −130,994 &lt; zᵢ &lt; +130,994
+          </div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:8px;">
+            Min: <strong>-130,838</strong> &nbsp;|&nbsp; Max: <strong>130,794</strong> &nbsp;|&nbsp; ‖z‖∞ = <strong>130,838</strong> (&lt; 130,994)
+          </div>
+        </div>
+      </div>
+      <div class="mldsa-card" style="margin-top:12px;">
+        <div class="mldsa-card-head">🎯 Coefficients of Vector z on the Number Line</div>
+        
+    <svg viewBox="0 0 560 96" style="width:100%;height:115px;background:#0f172a;border-radius:10px;">
+      <rect x="24" y="22" width="46" height="46" rx="4" fill="#7f1d1d" opacity="0.85"/>
+      <rect x="490" y="22" width="46" height="46" rx="4" fill="#7f1d1d" opacity="0.85"/>
+      <rect x="70" y="22" width="420" height="46" fill="#064e3b" opacity="0.55"/>
+      <line x1="280.0" y1="18" x2="280.0" y2="72" stroke="#64748b" stroke-dasharray="3,3"/>
+      <line x1="70" y1="18" x2="70" y2="74" stroke="#f87171" stroke-width="1.5"/>
+      <line x1="490" y1="18" x2="490" y2="74" stroke="#f87171" stroke-width="1.5"/>
+      <circle cx="338.8" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="163.9" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="445.0" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="82.6" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="81.2" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="299.1" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="410.2" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="363.5" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="472.3" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="110.7" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="409.3" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="479.0" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="418.6" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="312.7" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="165.9" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="167.9" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="337.2" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="158.1" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="342.4" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="376.5" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="485.9" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="357.8" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="166.3" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="182.6" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="438.4" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="236.3" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="181.4" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="180.5" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="237.9" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="284.2" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="116.2" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="247.5" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="488.7" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="431.8" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="356.6" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="339.4" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="260.8" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="180.8" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="453.6" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="338.6" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="390.5" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="293.0" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="78.3" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="419.6" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="439.1" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="274.3" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="391.9" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="301.1" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="247.9" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="376.8" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="488.3" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="287.6" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="212.2" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="162.6" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="166.3" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="99.9" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="160.1" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="310.1" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="409.4" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="251.2" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="376.5" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="111.4" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="432.2" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="258.6" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="175.1" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="432.1" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="297.3" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="386.8" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="272.4" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="139.3" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="459.4" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="362.8" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="348.2" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="161.6" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="95.7" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="270.5" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="94.0" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="98.9" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="239.8" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="313.4" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="346.3" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="179.7" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="181.7" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="262.2" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="74.0" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="112.1" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="125.7" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="172.7" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="298.4" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="409.3" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="303.2" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="439.1" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="382.1" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="158.6" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="428.5" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="451.7" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="418.6" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="125.1" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="255.8" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="117.1" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="132.7" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="302.3" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="223.3" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="86.8" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="350.4" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="437.7" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="459.1" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="406.2" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="145.5" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="243.1" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="174.4" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="230.8" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="153.9" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="414.9" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="347.5" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="99.3" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="284.2" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="209.2" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="179.9" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="86.2" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="400.6" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="118.7" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="88.7" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="409.0" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="379.8" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="468.8" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="348.9" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="283.2" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="363.1" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="349.5" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="143.2" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="420.5" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="400.3" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="255.7" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="403.6" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="347.0" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="330.3" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="168.8" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="132.0" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="327.0" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="442.5" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="231.4" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="359.1" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="442.2" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="408.0" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="304.3" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="126.1" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="305.0" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="256.1" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="249.4" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="137.0" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="386.0" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="396.9" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="254.9" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="211.2" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="133.5" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="160.0" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="265.9" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="233.8" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="78.3" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="270.5" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="234.0" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="296.3" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="447.4" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="274.2" cy="46.6" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="405.5" cy="50.8" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="456.5" cy="55.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="451.2" cy="59.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="105.4" cy="34.0" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="146.5" cy="38.2" r="2.3" fill="#38bdf8" opacity="0.78" /><circle cx="261.2" cy="42.4" r="2.3" fill="#38bdf8" opacity="0.78" />
+      <text x="28" y="15" fill="#fca5a5" font-size="10">REJECT</text>
+      <text x="492" y="15" fill="#fca5a5" font-size="10">REJECT</text>
+      <text x="280.0" y="15" fill="#86efac" font-size="10" text-anchor="middle">SAFE ZONE: ±(γ₁ − β) = ±130,994</text>
+      <text x="24" y="88" fill="#94a3b8" font-size="10">−γ₁</text>
+      <text x="280.0" y="88" fill="#94a3b8" font-size="10" text-anchor="middle">0</text>
+      <text x="536" y="88" fill="#94a3b8" font-size="10" text-anchor="end">+γ₁</text>
+    </svg>
+      </div>
+      <div class="mldsa-callout">
+        <strong>Intuition (Fiat–Shamir with Aborts):</strong> Think of <em>c·s₁</em> as a tiny shift caused by the secret key.
+        If the random mask <em>y</em> lands too close to the edge, that shift could poke outside and reveal the secret's direction.
+        ML-DSA silently repeats ~4–5 times on average until <em>z</em> looks like pure uniform noise.
+      </div>
+    </section>
+
+    <!-- SLIDE 4: SIGNATURE ANATOMY -->
+    <section class="slide">
+      <div class="mldsa-title">4. Packing the Digital Seal (Exactly 2,420 Bytes)</div>
+      <div class="mldsa-sub">
+        A finished ML-DSA-44 signature is a fixed <strong>2,420-byte</strong> structure split into three blocks: challenge <strong>c̃</strong>, bit-packed vector <strong>z</strong>, and carry hints <strong>h</strong>.
+      </div>
+      <div class="mldsa-bytebar">
+        <div class="mldsa-seg" style="width:14%;background:#2563eb;" title="Bytes 0–31">
+          c̃ · 32 B
+        </div>
+        <div class="mldsa-seg" style="width:71%;background:#0f766e;" title="Bytes 32–2335">
+          Vector z · 2,304 B (95.2% of signature)
+        </div>
+        <div class="mldsa-seg" style="width:15%;background:#d97706;" title="Bytes 2336–2419">
+          h · 84 B
+        </div>
+      </div>
+      <div class="mldsa-grid">
+        <div class="mldsa-card blue">
+          <div class="mldsa-card-head">Bytes 0 – 31 (c̃)</div>
+          <div style="font-size:13px;">32-byte hash challenge binding the message.</div>
+          <div class="mldsa-val">100734da50b7f311612059c7...</div>
+        </div>
+        <div class="mldsa-card green">
+          <div class="mldsa-card-head">Bytes 32 – 2335 (z)</div>
+          <div style="font-size:13px;">4 polynomials × 256 coeffs × 18 bits = 2,304 B.</div>
+          <div class="mldsa-val">45ed0b375104213bc3eab32b...</div>
+        </div>
+        <div class="mldsa-card amber">
+          <div class="mldsa-card-head">Bytes 2336 – 2419 (h)</div>
+          <div style="font-size:13px;">Active hints: <strong>37 / 80</strong> (per poly: 9, 11, 7, 10).</div>
+          <div class="mldsa-val" style="color:#fcd34d;">Carry indices for high-bit recovery</div>
+        </div>
+      </div>
+      <div class="mldsa-card" style="margin-top:12px;">
+        <div class="mldsa-card-head">🗺️ Active Hint Map h (4 Polynomials × 256 Positions)</div>
+        
+    <svg viewBox="0 0 512 92" style="width:100%;height:100px;background:#0f172a;border-radius:8px;padding:2px;">
+      <rect x="0" y="8" width="512" height="16" rx="3" fill="#1e293b"/><rect x="18" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="52" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="82" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="258" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="284" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="358" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="388" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="430" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="480" y="9" width="2.5" height="14" fill="#f59e0b"/><rect x="0" y="28" width="512" height="16" rx="3" fill="#1e293b"/><rect x="20" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="30" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="40" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="70" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="128" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="156" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="204" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="228" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="244" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="252" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="484" y="29" width="2.5" height="14" fill="#f59e0b"/><rect x="0" y="48" width="512" height="16" rx="3" fill="#1e293b"/><rect x="116" y="49" width="2.5" height="14" fill="#f59e0b"/><rect x="166" y="49" width="2.5" height="14" fill="#f59e0b"/><rect x="170" y="49" width="2.5" height="14" fill="#f59e0b"/><rect x="222" y="49" width="2.5" height="14" fill="#f59e0b"/><rect x="262" y="49" width="2.5" height="14" fill="#f59e0b"/><rect x="376" y="49" width="2.5" height="14" fill="#f59e0b"/><rect x="476" y="49" width="2.5" height="14" fill="#f59e0b"/><rect x="0" y="68" width="512" height="16" rx="3" fill="#1e293b"/><rect x="26" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="76" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="104" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="110" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="202" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="248" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="308" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="318" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="384" y="69" width="2.5" height="14" fill="#f59e0b"/><rect x="406" y="69" width="2.5" height="14" fill="#f59e0b"/>
+    </svg>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: VERIFICATION -->
+    <section class="slide">
+      <div class="mldsa-title">5. How Does the Verifier Check Without the Private Key?</div>
+      <div class="mldsa-sub">
+        Using the public key <strong>(A, t₁)</strong>, received message, and signature <strong>(c̃, z, h)</strong>, the verifier reconstructs <strong>w′₁ ≈ UseHint(h, A·z − c·t₁·2¹³)</strong> and recomputes <strong>c̃′</strong>.
+      </div>
+
+      <div class="mldsa-checkrow">
+        <div><strong>1. Vector z bound check:</strong> is ‖z‖∞ &lt; γ₁ − β?</div>
+        <div><span class="mldsa-badge-ok">PASS (130,838 &lt; 130,994)</span></div>
+      </div>
+      <div class="mldsa-checkrow">
+        <div><strong>2. Hint count check:</strong> are there at most ω = 80 ones in h?</div>
+        <div><span class="mldsa-badge-ok">PASS (37 ≤ 80)</span></div>
+      </div>
+      <div class="mldsa-checkrow">
+        <div><strong>3. Challenge reconstruction:</strong> does SHAKE256(μ′ ‖ w′₁) == c̃?</div>
+        <div id="c3-badge"><span class="mldsa-badge-ok">c̃′ == c̃ (MATCH!)</span></div>
+      </div>
+
+      <div class="scenario-bar">
+        <button class="scenario-btn active" onclick="setScenario('valid', this)">✅ Valid Message</button>
+        <button class="scenario-btn" onclick="setScenario('tampered', this)">🕵️ Tampered Message</button>
+        <button class="scenario-btn" onclick="setScenario('wrongkey', this)">🔑 Wrong Public Key</button>
+      </div>
+
+      <div class="mldsa-grid" id="verdict-box" style="margin-top:10px;">
+        <div class="mldsa-card green">
+          <div class="mldsa-card-head">✅ ACCEPTED — Mathematical Match</div>
+          <div style="font-size:13.5px;">The recomputed challenge matches the signature bit-for-bit:</div>
+          <div class="mldsa-val" style="color:#86efac;">c̃ (signature): 100734da50b7f311612059c7c16f...<br/>c̃′ (verifier): 100734da50b7f311612059c7c16f...</div>
+        </div>
+      </div>
+
+      <div class="mldsa-callout" id="verdict-note" style="display:none;border-left-color:#ef4444;">
+        <strong>Key Takeaway:</strong> The verifier never sees the sender’s original text.
+        Verification fails purely through math because only the exact <em>(message, public key, signature)</em> triple reconstructs the same <em>c̃</em>.
+      </div>
+    </section>
+
+    <!-- Bottom Controls -->
+    <div class="nav-bar">
+      <button class="nav-btn" onclick="changeSlide(-1)">⬅️ Previous Step</button>
+      <div class="slide-counter" id="slide-counter">Step 1 / 5</div>
+      <button class="nav-btn primary" onclick="changeSlide(1)">Next Step ➡️</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const pills = document.querySelectorAll('.mldsa-pill');
+    const counter = document.getElementById('slide-counter');
+    let current = 0;
+
+    function goToSlide(index) {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      pills.forEach((p, i) => {
+        p.classList.toggle('active', i === current);
+        p.classList.toggle('done', i < current);
+      });
+      counter.textContent = `Step ${current + 1} / ${slides.length}`;
+    }
+
+    function changeSlide(delta) {
+      goToSlide(current + delta);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    const ORIG_C = "100734da50b7f311612059c7c16f...";
+    const TAMPERED_C = "dc1b7399b002d2bff2244cc03479...";
+    const WRONGKEY_C = "008c7838fb5874f66bf90f1c5040...";
+
+    function setScenario(mode, btn) {
+      document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const badge = document.getElementById('c3-badge');
+      const box = document.getElementById('verdict-box');
+      const note = document.getElementById('verdict-note');
+
+      if (mode === 'valid') {
+        badge.innerHTML = '<span class="mldsa-badge-ok">c̃′ == c̃ (MATCH!)</span>';
+        box.innerHTML = `
+          <div class="mldsa-card green">
+            <div class="mldsa-card-head">✅ ACCEPTED — Mathematical Match</div>
+            <div style="font-size:13.5px;">The recomputed challenge matches the signature bit-for-bit:</div>
+            <div class="mldsa-val" style="color:#86efac;">c̃ (signature): ${ORIG_C}<br/>c̃′ (verifier): ${ORIG_C}</div>
+          </div>`;
+        note.style.display = 'none';
+      } else if (mode === 'tampered') {
+        badge.innerHTML = '<span class="mldsa-badge-fail">c̃′ ≠ c̃ (MISMATCH!)</span>';
+        box.innerHTML = `
+          <div class="mldsa-card red">
+            <div class="mldsa-card-head">⛔ REJECTED — Signature Invalid</div>
+            <div style="font-size:13.5px;">The attacker <strong>altered the message text</strong>, changing the SHAKE256 digest μ′ — so the recomputed c̃′ no longer matches c̃ in the signature.</div>
+            <div class="mldsa-val" style="color:#fca5a5;">c̃ (signature): ${ORIG_C}<br/>c̃′ (verifier): ${TAMPERED_C}</div>
+          </div>`;
+        note.style.display = 'block';
+      } else {
+        badge.innerHTML = '<span class="mldsa-badge-fail">c̃′ ≠ c̃ (MISMATCH!)</span>';
+        box.innerHTML = `
+          <div class="mldsa-card red">
+            <div class="mldsa-card-head">⛔ REJECTED — Signature Invalid</div>
+            <div style="font-size:13.5px;">A <strong>wrong public key</strong> was used (different matrix A and vector t₁), so reconstructing w′₁ produces a completely different hash.</div>
+            <div class="mldsa-val" style="color:#fca5a5;">c̃ (signature): ${ORIG_C}<br/>c̃′ (verifier): ${WRONGKEY_C}</div>
+          </div>`;
+        note.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>
